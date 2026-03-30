@@ -1,0 +1,6 @@
+flask
+requests
+python-dotenv
+fuzzywuzzy
+python-Levenshtein
+google-generativeai

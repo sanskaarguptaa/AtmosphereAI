@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atmosphere AI Weather</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Flatpickr -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" type="text/css" href="https://npmcdn.com/flatpickr/dist/themes/dark.css" id="flatpickr-dark-theme" disabled>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-gradient-to-br from-indigo-100 via-blue-100 to-sky-200 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 min-h-screen text-gray-800 dark:text-slate-200 font-sans p-4 md:p-8 flex items-center justify-center relative overflow-x-hidden transition-colors duration-500">
+    
+    <!-- Background Animated Shapes for depth -->
+    <div class="absolute top-[-10%] left-[-5%] w-[600px] h-[600px] rounded-full bg-blue-300/40 dark:bg-blue-900/30 mix-blend-multiply filter blur-[120px] animate-blob pointer-events-none transition-colors duration-500"></div>
+    <div class="absolute top-[20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-purple-300/40 dark:bg-indigo-900/30 mix-blend-multiply filter blur-[120px] animate-blob animation-delay-2000 pointer-events-none transition-colors duration-500"></div>
+    <div class="absolute bottom-[-10%] left-[20%] w-[700px] h-[700px] rounded-full bg-pink-300/30 dark:bg-purple-900/20 mix-blend-multiply filter blur-[150px] animate-blob animation-delay-4000 pointer-events-none transition-colors duration-500"></div>
+
+    <div class="max-w-7xl w-full mx-auto flex flex-col gap-6 relative z-10">
+        
+        <!-- Header & Search -->
+        <header class="flex flex-col gap-4 bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-slate-700/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)] rounded-[2rem] p-5 md:px-8 w-full z-20 transition-colors duration-500">
+            <!-- Top Row: Title & Theme Toggle -->
+            <div class="flex justify-between items-center w-full">
+                <div class="text-left">
+                    <h1 class="text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100 transition-colors">Atmosphere<span class="text-blue-600 dark:text-blue-500">AI</span></h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold tracking-wide uppercase mt-1 transition-colors">Intelligent Forecast</p>
+                </div>
+                <div class="flex gap-2">
+                    <button id="themeToggleBtn" class="text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors p-2.5 rounded-full bg-white/60 dark:bg-slate-800/60 border border-white/60 dark:border-slate-600 shadow-sm" title="Toggle Theme">
+                        <i class="fa-solid fa-moon dark:hidden text-lg"></i>
+                        <i class="fa-solid fa-sun hidden dark:inline-block text-lg"></i>
+                    </button>
+                    <button id="dbModalBtn" class="text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors p-2.5 rounded-full bg-white/60 dark:bg-slate-800/60 border border-white/60 dark:border-slate-600 shadow-sm" title="Past Data Analysis">
+                        <i class="fa-solid fa-database text-lg"></i>
+                    </button>
+                    <button id="graphModalBtn" class="text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors p-2.5 rounded-full bg-white/60 dark:bg-slate-800/60 border border-white/60 dark:border-slate-600 shadow-sm" title="Graphical Analysis">
+                        <i class="fa-solid fa-chart-simple text-lg"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Bottom Row: Search Bar (100% width) -->
+            <div class="flex items-center gap-3 bg-white/60 dark:bg-slate-800/60 backdrop-blur-md border border-white dark:border-slate-600 rounded-full px-5 py-3 shadow-sm w-full transition-all focus-within:shadow-md focus-within:bg-white/80 dark:focus-within:bg-slate-700/80">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 dark:text-slate-500"></i>
+                <input type="text" id="cityInput" placeholder="Search for a city..." value="Mumbai" class="bg-transparent border-none outline-none text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ml-2 w-full font-medium text-lg">
+                <button id="searchBtn" class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors"><i class="fa-solid fa-arrow-right"></i></button>
+                <div class="w-px h-6 bg-slate-300 dark:bg-slate-600 mx-2 transition-colors"></div>
+                <button id="locationBtn" class="text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors" title="Use my location"><i class="fa-solid fa-location-crosshairs text-lg"></i></button>
+            </div>
+        </header>
+
+        <div id="loadingScanner" class="hidden h-64 flex justify-center items-center bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-slate-700/60 rounded-[2rem] shadow-lg transition-colors duration-500">
+            <div class="w-12 h-12 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
+        </div>
+
+        <!-- Grid wrapper for Weather Card and Chatbot -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch w-full">
+            
+            <!-- Current Weather Card (Left col) -->
+            <div class="lg:col-span-8 glass-card p-6 md:p-8 rounded-[2.5rem] flex flex-col justify-between" id="weatherCard">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h2 id="cityName" class="text-4xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight transition-colors">Mumbai</h2>
+                        <p id="currentDate" class="text-lg text-slate-600 dark:text-slate-400 font-medium mt-1 transition-colors">Today</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row items-center justify-between my-8">
+                    <div class="flex items-start">
+                        <span id="temperature" class="text-[7rem] font-bold tracking-tighter text-slate-900 dark:text-slate-100 transition-colors" style="line-height: 0.85;">--</span>
+                        <span class="text-4xl text-slate-600 dark:text-slate-400 mt-2 font-light transition-colors">°C</span>
+                    </div>
+                    <div class="text-blue-500/90 dark:text-blue-400/90 text-[7rem] drop-shadow-2xl transition-colors" id="weatherIcon">
+                        <!-- Default icon -->
+                        <i class="fa-solid fa-cloud-sun"></i>
+                    </div>
+                </div>
+
+                <!-- Detail grid -->
+                <div class="grid grid-cols-3 gap-3 md:gap-6">
+                    <div class="bg-white/50 dark:bg-slate-800/50 backdrop-blur-md rounded-2xl p-4 text-center border border-white/80 dark:border-slate-700/80 shadow-sm transition hover:scale-105 hover:bg-white/70 dark:hover:bg-slate-700/60 hover:shadow-md">
+                        <i class="fa-solid fa-droplet text-blue-500 dark:text-blue-400 text-2xl mb-2 drop-shadow-sm transition-colors"></i>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider transition-colors">Humidity</p>
+                        <p id="humidity" class="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 transition-colors">--%</p>
+                    </div>
+                    <div class="bg-white/50 dark:bg-slate-800/50 backdrop-blur-md rounded-2xl p-4 text-center border border-white/80 dark:border-slate-700/80 shadow-sm transition hover:scale-105 hover:bg-white/70 dark:hover:bg-slate-700/60 hover:shadow-md">
+                        <i class="fa-solid fa-wind text-teal-500 dark:text-teal-400 text-2xl mb-2 drop-shadow-sm transition-colors"></i>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider transition-colors">Wind</p>
+                        <p id="windSpeed" class="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 transition-colors">-- km/h</p>
+                    </div>
+                    <div class="bg-white/50 dark:bg-slate-800/50 backdrop-blur-md rounded-2xl p-4 text-center border border-white/80 dark:border-slate-700/80 shadow-sm transition hover:scale-105 hover:bg-white/70 dark:hover:bg-slate-700/60 hover:shadow-md">
+                        <i class="fa-solid fa-temperature-arrow-up text-orange-500 dark:text-orange-400 text-2xl mb-2 drop-shadow-sm transition-colors"></i>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider transition-colors">Max Temp</p>
+                        <p id="maxTemp" class="text-xl font-bold text-slate-800 dark:text-slate-200 mt-1 transition-colors">--°</p>
+                    </div>
+                </div>
+
+                <!-- Mini Forecast injected by JS -->
+                <div class="forecast-mini flex gap-4 mt-6 overflow-x-auto pb-3 hide-scroll" id="forecastMini">
+                    <!-- Javascript will inject items here -->
+                </div>
+            </div>
+
+            <!-- Sidebar / Chat (Right col) -->
+            <aside class="lg:col-span-4 flex flex-col h-full glass-card rounded-[2.5rem] overflow-hidden">
+                <div class="bg-white/60 dark:bg-slate-800/60 backdrop-blur-xl border-b border-white dark:border-slate-700/60 p-5 flex items-center gap-4 shadow-sm z-10 transition-colors">
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 dark:from-blue-600 dark:to-indigo-700 flex items-center justify-center text-white text-xl shadow-lg transform rotate-3 transition-colors">
+                        <i class="fa-solid fa-cloud-bolt -rotate-3"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100 transition-colors">Weather Assistant</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5 transition-colors">Powered by AtmosphereAI</p>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-5 flex flex-col gap-4 custom-scrollbar bg-gradient-to-b from-transparent to-white/20 dark:to-slate-800/30 transition-colors" id="chatMessages">
+                    <!-- Bot Msg -->
+                    <div class="message bot">
+                        Hi there! I track advanced weather details for major global cities. Ask me anything like "Will it rain in London tomorrow?" or "What's the pollution like in Delhi?"
+                    </div>
+                </div>
+
+                <div class="p-3 pt-2 z-10" id="chatSuggestions">
+                    <div class="flex gap-2 overflow-x-auto pb-2 custom-scrollbar hide-scroll">
+                        <button class="whitespace-nowrap bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-full text-xs font-bold transition-colors shadow-sm hover:shadow-md hover:-translate-y-0.5" data-intent="aqi">AQI & Air Quality</button>
+                        <button class="whitespace-nowrap bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-full text-xs font-bold transition-colors shadow-sm hover:shadow-md hover:-translate-y-0.5" data-intent="history">Yesterday's Details</button>
+                        <button class="whitespace-nowrap bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-full text-xs font-bold transition-colors shadow-sm hover:shadow-md hover:-translate-y-0.5" data-intent="forecast">7-Day Forecast</button>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border-t border-white dark:border-slate-700/60 z-10 transition-colors">
+                    <div class="flex items-center bg-white dark:bg-slate-700 rounded-full border border-slate-200 dark:border-slate-600 shadow-sm p-1.5 focus-within:ring-2 focus-within:ring-blue-400 focus-within:border-blue-400 transition-all">
+                        <input type="text" id="chatInput" placeholder="Ask about the weather..." class="flex-1 bg-transparent border-none outline-none text-slate-800 dark:text-slate-100 text-sm px-3 placeholder-slate-400 dark:placeholder-slate-400 font-medium">
+                        <button id="sendBtn" class="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center transition-colors shadow-md focus:outline-none hover:scale-105 active:scale-95">
+                            <i class="fa-solid fa-arrow-up text-base"></i>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+            
+        </div>
+
+        <!-- Regional Map (100% width row) -->
+        <div class="glass-card p-6 md:p-8 rounded-[2.5rem] w-full" id="mapCard">
+            <div class="flex justify-between items-center mb-5">
+                <h3 class="text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight transition-colors">Regional Overview</h3>
+                <div class="flex bg-white/50 dark:bg-slate-800/50 p-1 rounded-full border border-white/80 dark:border-slate-700/80 shadow-sm transition-colors">
+                    <button id="mapTempBtn" class="px-4 py-1.5 rounded-full bg-blue-500 text-white shadow-md text-xs font-bold tracking-wide transition-colors">Temp</button>
+                    <button id="mapAqiBtn" class="px-4 py-1.5 rounded-full text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 text-xs font-bold tracking-wide transition-colors">AQI</button>
+                </div>
+            </div>
+            <div class="w-full h-[300px] rounded-2xl overflow-hidden border border-white/80 dark:border-slate-700/80 shadow-inner transition-colors">
+                <iframe id="windyMap" width="100%" height="100%"
+                    src="https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=°C&metricWind=km/h&zoom=5&overlay=temp&product=ecmwf&level=surface&lat=20.593&lon=78.962&detailLat=20.593&detailLon=78.962&marker=true&message=true"
+                    frameborder="0" style="border-radius: 16px;">
+                </iframe>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Database Analysis Modal -->
+    <div id="dbModal" class="fixed inset-0 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-slate-900/40 dark:bg-slate-900/60 backdrop-blur-sm transition-colors" id="dbModalBackdrop"></div>
+        
+        <!-- Modal Content -->
+        <div class="glass-card relative w-[90%] md:w-[700px] max-h-[85vh] rounded-[2rem] p-6 md:p-8 flex flex-col shadow-2xl transform scale-95 transition-all duration-300" id="dbModalContent">
+            <!-- Header -->
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100 transition-colors"><i class="fa-solid fa-database text-blue-500 mr-3"></i>Past Data Analysis</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 transition-colors">Select a city to view historical weather records.</p>
+                </div>
+                <button id="closeDbModalBtn" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- Selector -->
+            <div class="mb-6 relative" id="customSelectWrapper">
+                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2 transition-colors">Select City</label>
+                
+                <!-- Select Button -->
+                <button type="button" id="customSelectBtn" class="flex justify-between items-center w-full bg-white/60 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-3 text-slate-800 dark:text-slate-100 hover:bg-white/80 dark:hover:bg-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors text-left">
+                    <span id="customSelectText">Loading cities...</span>
+                    <i class="fa-solid fa-chevron-down text-slate-500 transition-transform duration-200" id="customSelectIcon"></i>
+                </button>
+                
+                <!-- Dropdown List -->
+                <div id="customSelectList" class="absolute z-50 w-full mt-2 bg-white/90 dark:bg-slate-800/95 backdrop-blur-xl border border-slate-200 dark:border-slate-600 rounded-xl shadow-xl overflow-hidden hidden transition-all opacity-0 transform -translate-y-2">
+                    <div class="max-h-60 overflow-y-auto hide-scroll pb-1" id="customSelectItems">
+                        <!-- Items injected here by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loader -->
+            <div id="dbLoader" class="hidden py-10 flex-col items-center justify-center">
+                <div class="w-10 h-10 border-4 border-blue-400 border-t-transparent rounded-full animate-spin mb-4"></div>
+                <p class="text-slate-500 dark:text-slate-400 font-medium transition-colors">Fetching historical data...</p>
+            </div>
+
+            <!-- Analysis Content -->
+            <div id="dbAnalysisContent" class="hidden flex-1 overflow-y-auto custom-scrollbar flex-col gap-6 pr-2">
+                <!-- Summary Stats -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-blue-500/10 dark:bg-blue-500/20 rounded-2xl p-4 border border-blue-200 dark:border-blue-800/30 text-center transition-colors">
+                        <p class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-widest transition-colors mb-1">Historical High</p>
+                        <p id="dbMaxTemp" class="text-3xl font-extrabold text-blue-700 dark:text-blue-300 transition-colors">--°C</p>
+                    </div>
+                    <div class="bg-indigo-500/10 dark:bg-indigo-500/20 rounded-2xl p-4 border border-indigo-200 dark:border-indigo-800/30 text-center transition-colors">
+                        <p class="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold uppercase tracking-widest transition-colors mb-1">Historical Low</p>
+                        <p id="dbMinTemp" class="text-3xl font-extrabold text-indigo-700 dark:text-indigo-300 transition-colors">--°C</p>
+                    </div>
+                </div>
+
+                <!-- History List -->
+                <div>
+                    <h3 class="font-bold text-slate-700 dark:text-slate-300 mb-3 border-b border-slate-200 dark:border-slate-700 pb-2 transition-colors">Daily Records</h3>
+                    <div id="dbHistoryList" class="flex flex-col gap-3">
+                        <!-- Items injected here -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Empty State -->
+            <div id="dbEmptyState" class="py-12 flex flex-col items-center justify-center text-center">
+                <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 text-2xl mb-4 transition-colors">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <p class="text-slate-500 dark:text-slate-400 font-medium transition-colors">Select a city to view its history</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Graph Analysis Modal -->
+    <div id="graphModal" class="fixed inset-0 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-slate-900/40 dark:bg-slate-900/60 backdrop-blur-sm transition-colors" id="graphModalBackdrop"></div>
+        
+        <!-- Modal Content -->
+        <div class="glass-card relative w-[95%] md:w-[800px] max-h-[90vh] rounded-[2rem] p-6 md:p-8 flex flex-col shadow-2xl transform scale-95 transition-all duration-300" id="graphModalContent">
+            <!-- Header -->
+            <div class="flex justify-between items-center mb-6">
+                <div id="graphHeaderTitle">
+                    <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100 transition-colors"><i class="fa-solid fa-chart-line text-blue-500 mr-3"></i>Graphical Analysis</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 transition-colors">Visualize database temperature limits.</p>
+                </div>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button id="focusGraphBtn" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700" title="Focus Mode (Hide Controls)">
+                        <i class="fa-solid fa-crosshairs text-lg"></i>
+                    </button>
+                    <button id="fullscreenGraphBtn" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700" title="Toggle Fullscreen">
+                        <i class="fa-solid fa-expand text-lg"></i>
+                    </button>
+                    <button id="closeGraphModalBtn" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Toggles for Graph Mode -->
+            <div class="flex gap-2 mb-4" id="graphModeToggles">
+                <button id="graphAllCitiesBtn" class="flex-1 py-2 px-2 md:px-4 rounded-xl text-xs md:text-sm font-bold shadow-sm transition-colors bg-blue-500 text-white border border-blue-600">All Cities</button>
+                <button id="graphSingleCityBtn" class="flex-1 py-2 px-2 md:px-4 rounded-xl text-xs md:text-sm font-bold shadow-sm transition-colors bg-white/60 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700">Single City</button>
+                <button id="graphCompareCityBtn" class="flex-1 py-2 px-2 md:px-4 rounded-xl text-xs md:text-sm font-bold shadow-sm transition-colors bg-white/60 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700">Compare</button>
+            </div>
+
+            <!-- Single City Selector (Hidden by Default) -->
+            <div class="mb-4 relative hidden" id="graphCitySelectWrapper">
+                <!-- Select Button -->
+                <button type="button" id="graphCityBtn" class="flex justify-between items-center w-full bg-white/60 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-3 text-slate-800 dark:text-slate-100 hover:bg-white/80 dark:hover:bg-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors text-left">
+                    <span id="graphCityText">Loading cities...</span>
+                    <i class="fa-solid fa-chevron-down text-slate-500 transition-transform duration-200" id="graphCityIcon"></i>
+                </button>
+                
+                <!-- Dropdown List -->
+                <div id="graphCityList" class="absolute z-50 w-full mt-2 bg-white/90 dark:bg-slate-800/95 backdrop-blur-xl border border-slate-200 dark:border-slate-600 rounded-xl shadow-xl overflow-hidden hidden transition-all opacity-0 transform -translate-y-2">
+                    <div class="max-h-60 overflow-y-auto hide-scroll pb-1" id="graphCityItems">
+                        <!-- Items injected here by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- All Cities Date Selector (Hidden by Default) -->
+            <div class="mb-4 relative hidden" id="graphDateSelectWrapper">
+                <!-- Select Button -->
+                <div class="flex justify-end">
+                    <button type="button" id="graphDateBtn" class="flex justify-between items-center w-48 bg-white/60 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-3 text-slate-800 dark:text-slate-100 hover:bg-white/80 dark:hover:bg-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors text-left">
+                        <span id="graphDateText">Latest</span>
+                        <i class="fa-solid fa-calendar-days text-slate-500 transition-transform duration-200" id="graphDateIcon"></i>
+                    </button>
+                </div>
+                
+                <!-- Dropdown List -->
+                <div id="graphDateList" class="absolute right-0 z-50 w-48 mt-2 bg-white/90 dark:bg-slate-800/95 backdrop-blur-xl border border-slate-200 dark:border-slate-600 rounded-xl shadow-xl overflow-hidden hidden transition-all opacity-0 transform -translate-y-2">
+                    <div class="max-h-60 overflow-y-auto hide-scroll pb-1" id="graphDateItems">
+                        <!-- Items injected here by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compare Cities Area (Hidden by Default) -->
+            <div class="mb-4 hidden" id="graphCompareWrapper">
+                <div class="flex flex-col md:flex-row gap-4">
+                    
+                    <!-- Multi-Select Dropdown -->
+                    <div class="relative flex-1" id="graphCompareSelectWrapper">
+                        <button type="button" id="graphCompareBtn" class="flex justify-between items-center w-full bg-white/60 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-600 rounded-xl px-4 py-3 text-slate-800 dark:text-slate-100 hover:bg-white/80 dark:hover:bg-slate-700/80 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition-colors text-left">
+                            <span id="graphCompareText">Select Cities...</span>
+                            <i class="fa-solid fa-chevron-down text-slate-500 transition-transform duration-200" id="graphCompareIcon"></i>
+                        </button>
+                        
+                        <div id="graphCompareList" class="absolute z-50 w-full mt-2 bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl border border-slate-200 dark:border-slate-600 rounded-xl shadow-xl overflow-hidden hidden transition-all opacity-0 transform -translate-y-2">
+                            <div class="p-3 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center">
+                                <label class="flex items-center gap-2 cursor-pointer text-sm font-bold text-slate-700 dark:text-slate-200">
+                                    <input type="checkbox" id="graphCompareSelectAll" class="rounded border-slate-300 text-blue-500 focus:ring-blue-500 cursor-pointer w-4 h-4">
+                                    Select All
+                                </label>
+                                <span class="text-xs text-slate-500 font-medium" id="graphCompareCount">0 selected</span>
+                            </div>
+                            <div class="max-h-48 overflow-y-auto hide-scroll p-2 flex flex-col gap-1" id="graphCompareItems">
+                                <!-- Checkbox Items injected here -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Date Range Pickers (Max 10 Days) -->
+                    <div class="flex items-center justify-between gap-1 md:gap-2 bg-white/60 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-600 rounded-xl px-3 shadow-sm h-[48px] shrink-0 cursor-pointer overflow-hidden">
+                        <input type="text" id="compareDateStart" title="Start Date" class="bg-transparent text-sm font-medium text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer w-full text-center">
+                        <span class="text-slate-400 text-xs font-bold uppercase shrink-0"><i class="fa-solid fa-arrow-right"></i></span>
+                        <input type="text" id="compareDateEnd" title="End Date" class="bg-transparent text-sm font-medium text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer w-full text-center">
+                    </div>
+
+                    <!-- Metric Radio Buttons -->
+                    <div class="flex bg-white/60 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-600 rounded-xl p-1 shadow-sm h-[48px] md:w-auto w-full shrink-0">
+                        <label class="cursor-pointer flex-1 md:flex-none h-full">
+                            <input type="radio" name="compareMetric" value="max" class="peer hidden" checked>
+                            <div class="h-full px-4 rounded-lg flex items-center justify-center text-sm font-medium transition-colors peer-checked:bg-blue-500 peer-checked:text-white text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50">Max</div>
+                        </label>
+                        <label class="cursor-pointer flex-1 md:flex-none h-full">
+                            <input type="radio" name="compareMetric" value="min" class="peer hidden">
+                            <div class="h-full px-4 rounded-lg flex items-center justify-center text-sm font-medium transition-colors peer-checked:bg-indigo-500 peer-checked:text-white text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50">Min</div>
+                        </label>
+                        <label class="cursor-pointer flex-1 md:flex-none h-full">
+                            <input type="radio" name="compareMetric" value="avg" class="peer hidden">
+                            <div class="h-full px-4 rounded-lg flex items-center justify-center text-sm font-medium transition-colors peer-checked:bg-emerald-500 peer-checked:text-white text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50">Avg</div>
+                        </label>
+                    </div>
+                    
+                </div>
+            </div>
+
+            <!-- Loader -->
+            <div id="graphLoader" class="hidden py-10 flex-col items-center justify-center">
+                <div class="w-10 h-10 border-4 border-blue-400 border-t-transparent rounded-full animate-spin mb-4"></div>
+                <p class="text-slate-500 dark:text-slate-400 font-medium transition-colors">Rendering chart...</p>
+            </div>
+
+            <!-- Chart Canvas Container -->
+            <div id="graphCanvasContainer" class="flex-1 w-full relative min-h-[300px] h-[350px]">
+                <canvas id="weatherChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Third-Party Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Javascript -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        // Adjust map buttons since they are hardcoded purely in JS in original file sometimes
+        const mapTempBtn = document.getElementById('mapTempBtn');
+        const mapAqiBtn = document.getElementById('mapAqiBtn');
+        
+        if (mapTempBtn && mapAqiBtn) {
+            mapTempBtn.addEventListener('click', () => {
+                mapTempBtn.className = "px-5 py-2 rounded-full bg-blue-500 text-white shadow-md text-sm font-bold tracking-wide transition";
+                mapAqiBtn.className = "px-5 py-2 rounded-full text-slate-600 hover:text-slate-900 text-sm font-bold tracking-wide transition";
+            });
+            mapAqiBtn.addEventListener('click', () => {
+                mapAqiBtn.className = "px-5 py-2 rounded-full bg-blue-500 text-white shadow-md text-sm font-bold tracking-wide transition";
+                mapTempBtn.className = "px-5 py-2 rounded-full text-slate-600 hover:text-slate-900 text-sm font-bold tracking-wide transition";
+            });
+        }
+    </script>
+</body>
+</html>
