@@ -640,8 +640,8 @@ if (focusGraphBtn) {
 }
 
 function setGraphMode(mode) {
-    const activeClass = "flex-1 py-2 px-2 md:px-4 rounded-xl text-xs md:text-sm font-bold shadow-sm transition-colors bg-blue-500 text-white border border-blue-600";
-    const inactiveClass = "flex-1 py-2 px-2 md:px-4 rounded-xl text-xs md:text-sm font-bold shadow-sm transition-colors bg-white/60 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700";
+    const activeClass = "flex-1 py-2 px-2 md:px-4 rounded-lg text-xs md:text-sm font-bold transition-colors bg-blue-500 text-white";
+    const inactiveClass = "flex-1 py-2 px-2 md:px-4 rounded-lg text-xs md:text-sm font-bold transition-colors text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700/50";
 
     // Reset styles
     graphAllCitiesBtn.className = inactiveClass;

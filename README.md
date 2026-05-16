@@ -2,7 +2,9 @@
 
 AtmosphereAI is a modern, high-performance weather visualization platform that combines real-time weather tracking, historical data analysis, and AI-powered meteorological assistance. 
 
-## 🚀 Key Features
+---
+
+## ✨ Specialties of the application
 
 ### 1. Modern UI/UX
 - **Full-Width Glassmorphism Design**: A sleek, responsive dashboard built with a premium glass-blur aesthetic.
@@ -36,7 +38,7 @@ AtmosphereAI is a modern, high-performance weather visualization platform that c
 
 ---
 
-## 🏗️ Architecture & Frameworks
+## 🏗️ Architecture
 
 ### Frontend (User Interface)
 - **HTML5 & Semantic HTML**: For structural integrity and SEO.
@@ -55,8 +57,35 @@ AtmosphereAI is a modern, high-performance weather visualization platform that c
 - **BigDataCloud API**: Free dynamic reverse geocoding API.
 - **Google Gemini API**: Advanced LLM integration for the intelligent AtmosphereAI Chatbot.
 
-### Data Collection Scripts
+### Data Layer
 - **`collect_data.py`** & **`inject_fake_data.py`**: Automated scripts to populate the local `data/weather.db` SQLite database with realistic historical entries.
+
+---
+
+## 🌊 Flow of the Web Application
+
+1. **User Initialization & Geolocation**:
+   - When a user loads the application, the frontend attempts to fetch their current coordinates using the browser's Geolocation API.
+   - These coordinates are reverse-geocoded (via BigDataCloud) to determine the user's city name.
+   - Default coordinates (e.g., London) are used if location access is denied.
+
+2. **Real-time Data Fetching**:
+   - The application invokes the Open-Meteo API to retrieve real-time data: current temperature, apparent temperature, humidity, wind speed, UV index, and an hourly forecast.
+   - Open-Meteo's Air Quality API is also queried to fetch the current European AQI value.
+
+3. **Frontend Rendering**:
+   - Data is dynamically injected into the UI via JavaScript DOM manipulation. Background layers, text nodes, and icons update to reflect the live data.
+   - The Windy interactive map is initialized centered on the user's coordinates.
+
+4. **Historical Data Visualization (User Interactions)**:
+   - When the user clicks the "View Graph" or "Data Table" buttons, `app.js` sends asynchronous `GET` requests to Flask's specific `/api/db/*` endpoints.
+   - Flask queries the SQLite `weather.db` database, formats the result into JSON, and returns it to the client.
+   - The frontend parses and feeds this data into Chart.js to render complex interactive timelines or populate the modal tables.
+
+5. **AI Chatbot Interactions**:
+   - The user types a query directly into the chatbot panel.
+   - A `POST` request carries the user's message alongside the context (current city/weather) to the `/api/chat` Flask endpoint.
+   - The backend proxies the query to the Gemini AI API, returning context-aware conversational text. If the Gemini API key is missing or fails, a custom regex-based fallback engine identifies keywords and returns relevant weather facts.
 
 ---
 
